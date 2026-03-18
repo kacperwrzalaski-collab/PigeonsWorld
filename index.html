@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<title>PigeonsWorld ULTRA</title>
+<style>
+body {
+  margin: 0;
+  background: url("tlo.jpg") no-repeat center center fixed;
+  background-size: cover;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  backdrop-filter: blur(3px);
+}
+header {
+  background: rgba(22,27,34,0.85);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  border-bottom: 1px solid #30363d;
+}
+header button {
+  background: #21262d;
+  border: 1px solid #30363d;
+  padding: 10px 18px;
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+header button.active { background: #238636; }
+.container { max-width: 1200px; margin: auto; padding: 20px; }
+.panel {
+  background: rgba(22,27,34,0.85);
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid #30363d;
+  margin-bottom: 20px;
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.card {
+  background: rgba(33,38,45,0.85);
+  border: 1px solid #30363d;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.rarity { font-size: 12px; opacity: 0.8; }
+.r-common { color: #9e9e9e; } .r-uncommon { color: #4caf50; } .r-rare { color: #42a5f5; } .r-epic { color: #ab47bc; } .r-legendary { color: #ffb300; }
+button.action { background: #238636; border: none; padding: 10px 16px; border-radius: 8px; color: white; cursor: pointer; margin-right: 8px; font-size: 14px; }
+button.small { padding: 6px 8px; font-size: 12px; margin-top:6px; display:inline-block; }
+#log, #pamietnik { height: 200px; overflow-y: auto; background: rgba(13,17,23,0.85); padding: 10px; border-radius: 10px; border: 1px solid #30363d; font-size: 13px; }
+.countdown { font-size: 22px; font-weight: bold; margin-top: 10px; }
+.inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 10px; }
+.inv-card { background: rgba(33,38,45,0.85); border: 1px solid #30363d; padding: 12px; border-radius: 10px; font-size: 14px; text-align: center; }
+.inv-card strong { font-size: 15px; }
+.inv-amount { margin-top: 6px; font-size: 13px; opacity: 0.8; }
+.quest-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 10px; }
+.quest-card { background: rgba(33,38,45,0.95); border: 1px solid #30363d; padding: 12px; border-radius: 10px; }
+.save-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 10px; }
+.small-muted { font-size:12px; opacity:0.8; }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="tab active" onclick="openTab('home')">HOME</button>
+  <button class="tab" onclick="openTab('podlot')">Podlot</button>
+  <button class="tab" onclick="openTab('turniej')">Turniej</button>
+  <button class="tab" onclick="openTab('sklep')">Sklep</button>
+  <button class="tab" onclick="openTab('golebnik')">Gołębnik</button>
+  <button class="tab" onclick="openTab('ekwipunek')">Ekwipunek</button>
+  <button class="tab" onclick="openTab('questy')">Questy</button>
+  <button class="tab" onclick="openTab('zapisy')">Zapisy</button>
+</header>
+
+<div class="container">
+
+  <!-- HOME -->
+  <div id="home" class="panel tabContent">
+    <h2>🏠 HOME</h2>
+    <p>
+      Kasa: <span id="kasa">150</span>$<br>
+      Jedzenie: <span id="jedzenie">10</span><br>
+      Woda: <span id="woda">10</span><br>
+      Poziom gołębnika: <span id="loftLevel">1</span>
+      <span class="small-muted">Pojemność: <span id="loftCapacity">10</span></span>
+    </p>
+
+    <button class="action" onclick="najedz()">Najedz się (zużywa karmę)</button>
+    <button class="action" onclick="napij()">Napij się (+5 wody, koszt 5$)</button>
+    <button class="action" onclick="ulepszGolebnik()">Ulepsz gołębnik</button>
+
+    <h3>📘 Pamiętnik turniejów</h3>
+    <div id="pamietnik"></div>
+  </div>
+
+  <!-- PODLOT -->
+  <div id="podlot" class="panel tabContent" style="display:none;">
+    <h2>🐦 Podlot</h2>
+    <p>Każdy podlot zużywa 1 jedzenie i 1 wodę. Możliwe choroby gołębi.</p>
+    <button class="action" onclick="podlot()">Wykonaj podlot</button>
+    <div id="log"></div>
+  </div>
+
+  <!-- TURNIEJ -->
+  <div id="turniej" class="panel tabContent" style="display:none;">
+    <h2>🏁 Turniej</h2>
+    <p>Wybierz gołębie do turnieju (znikną z gołębnika na czas lotu):</p>
+    <div id="turniejSelect" class="grid"></div>
+
+    <button class="action" onclick="startTurniej()">Start turnieju (1 minuta)</button>
+
+    <div id="turniejTimer"></div>
+    <div id="turniejAnim"></div>
+    <div class="small-muted">Liczba miejsc na podium (≤3): <span id="podiumCount">0</span></div>
+  </div>
+
+  <!-- SKLEP -->
+  <div id="sklep" class="panel tabContent" style="display:none;">
+    <h2>🛒 Sklep</h2>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button id="shopTabPigeons" class="action" onclick="setShopCategory('pigeons')">Gołębie</button>
+      <button id="shopTabFood" class="action" onclick="setShopCategory('food')">Karma</button>
+      <button id="shopTabMeds" class="action" onclick="setShopCategory('meds')">Leki</button>
+    </div>
+    <button class="action" onclick="restockShop()">Odśwież ofertę</button>
+    <div id="shopList" class="grid" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- GOŁĘBNIK -->
+  <div id="golebnik" class="panel tabContent" style="display:none;">
+    <h2>🏠 Gołębnik</h2>
+    <div id="golebnikList" class="grid"></div>
+  </div>
+
+  <!-- EKWIPUNEK -->
+  <div id="ekwipunek" class="panel tabContent" style="display:none;">
+    <h2>🎒 Ekwipunek</h2>
+
+    <h3>Karma</h3>
+    <div id="invFood" class="inv-grid"></div>
+
+    <h3>Leki</h3>
+    <div id="invMeds" class="inv-grid"></div>
+  </div>
+
+  <!-- QUESTY -->
+  <div id="questy" class="panel tabContent" style="display:none;">
+    <h2>🎯 Questy</h2>
+    <div class="small-muted">Nowe questy co 15 minut. Następna zmiana za: <span id="questTimer">--:--</span></div>
+    <div id="questList" class="quest-list"></div>
+  </div>
+
+  <!-- ZAPISY -->
+  <div id="zapisy" class="panel tabContent" style="display:none;">
+    <h2>💾 Zapisy gry</h2>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <input id="saveName" placeholder="Nazwa zapisu" style="padding:8px; border-radius:6px; border:1px solid #30363d; background:rgba(13,17,23,0.6); color:#fff;" />
+      <button class="action" onclick="createSave()">Zapisz grę</button>
+    </div>
+    <h3 style="margin-top:12px;">Twoje zapisy</h3>
+    <div id="saveList" class="save-list"></div>
+  </div>
+
+</div>
+
+<script>
+/* =========================
+   KONFIGURACJA
+   ========================= */
+const QUEST_RESET_MS = 15 * 60 * 1000; // 15 minut
+const SAVE_STORAGE_KEY = "pigeons_saves_v1";
+
+/* =========================
+   STAN GRY
+   ========================= */
+let kasa = 150;
+let jedzenie = 10;
+let woda = 10;
+
+let loftLevel = 1;
+let loftCapacity = 10;
+
+let golebie = [];
+let wybraneDoTurnieju = [];
+let golebieWTunelu = [];
+
+let podiumCount = 0; // liczy miejsca <=3
+let secretPigeonAwarded = false;
+
+/* =========================
+   RZADKOSCI
+   ========================= */
+const rarities = [
+  {name:"Common", class:"r-common", bonus:0},
+  {name:"Uncommon", class:"r-uncommon", bonus:1},
+  {name:"Rare", class:"r-rare", bonus:2},
+  {name:"Epic", class:"r-epic", bonus:4},
+  {name:"Legendary", class:"r-legendary", bonus:7}
+];
+
+/* =========================
+   CHOROBY (zmniejszone szanse)
+   ========================= */
+const diseases = [
+  {id:"oslabienie", name:"Osłabienie", severity:"light", chance:0.03},
+  {id:"odwodnienie", name:"Odwodnienie", severity:"light", chance:0.025},
+  {id:"niedobor", name:"Niedobór witamin", severity:"light", chance:0.02},
+  {id:"stres", name:"Stres lotowy", severity:"light", chance:0.02},
+
+  {id:"pasozyty", name:"Pasożyty", severity:"medium", chance:0.015},
+  {id:"infekcja", name:"Infekcja bakteryjna", severity:"medium", chance:0.012},
+  {id:"oddech", name:"Zakażenie dróg oddechowych", severity:"medium", chance:0.01},
+  {id:"biegunka", name:"Biegunka pokarmowa", severity:"medium", chance:0.01},
+
+  {id:"salmonelloza", name:"Salmonelloza", severity:"heavy", chance:0.005},
+  {id:"adenowiroza", name:"Adenowiroza", severity:"heavy", chance:0.004},
+  {id:"kokcydioza", name:"Kokcydioza", severity:"heavy", chance:0.004},
+  {id:"trychomonadoza", name:"Trychomonadoza", severity:"heavy", chance:0.003}
+];
+
+/* =========================
+   LEKI (tańsze + uses)
+   medsDefs: uses = ile użyć ma jedna sztuka
+   medsInv: ile sztuk mamy
+   medsUsesRemaining: ile użyć pozostało w aktualnej sztuce (jeśli >0)
+   ========================= */
+const medsDefs = [
+  {id:"multi", name:"Multiwitamina", price:10, cures:["niedobor","oslabienie"], uses:3},
+  {id:"elektro", name:"Elektrolity", price:12, cures:["odwodnienie","stres"], uses:3},
+  {id:"antystres", name:"Preparat antystresowy", price:15, cures:["stres"], uses:2},
+  {id:"regen", name:"Odżywka regeneracyjna", price:18, cures:["oslabienie","niedobor","stres"], uses:2},
+
+  {id:"odrobaczacz", name:"Odrobaczacz", price:25, cures:["pasozyty"], uses:1},
+  {id:"antybiotyk", name:"Antybiotyk", price:30, cures:["infekcja"], uses:1},
+  {id:"syrop", name:"Syrop oddechowy", price:35, cures:["oddech"], uses:1},
+  {id:"probiotyk", name:"Probiotyk", price:20, cures:["biegunka"], uses:2},
+
+  {id:"salm", name:"Lek na salmonellozę", price:50, cures:["salmonelloza"], uses:1},
+  {id:"adeno", name:"Lek na adenowirozę", price:60, cures:["adenowiroza"], uses:1},
+  {id:"kokc", name:"Lek na kokcydiozę", price:55, cures:["kokcydioza"], uses:1},
+  {id:"trycho", name:"Lek na trychomonadozę", price:65, cures:["trychomonadoza"], uses:1}
+];
+
+let medsInv = {}; // {id: count}
+let medsUsesRemaining = {}; // {id: usesLeftForCurrentItem}
+
+/* =========================
+   KARMY (tańsze)
+   ========================= */
+const foodDefs = [
+  {id:"pszenica", name:"Pszenica", price:3, food:+5, hp:0, xp:0},
+  {id:"kukurydza", name:"Kukurydza", price:5, food:+8, hp:0, xp:0},
+  {id:"lotowa", name:"Mieszanka lotowa", price:8, food:+10, hp:0, xp:+10},
+  {id:"bialkowa", name:"Mieszanka białkowa", price:10, food:+12, hp:+5, xp:0},
+  {id:"turbo", name:"Turbo mix", price:15, food:+15, hp:0, xp:+20},
+  {id:"super", name:"Super premium", price:20, food:+20, hp:+10, xp:+20}
+];
+
+let foodInv = {}; // {id: count}
+
+/* =========================
+   QUESTY
+   ========================= */
+let quests = []; // aktywne questy
+let questNextReset = Date.now() + QUEST_RESET_MS;
+
+/* =========================
+   INICJALIZACJA STARTOWA
+   ========================= */
+medsDefs.forEach(m => medsInv[m.id] = 0);
+foodDefs.forEach(f => foodInv[f.id] = 0);
+
+for (let i = 1; i <= 5; i++) {
+  golebie.push({
+    name: "Gołąb #" + i,
+    rarity: rarities[0],
+    health: 100,
+    sick: false,
+    disease: null,
+    level: 1,
+    xp: 0
+  });
+}
+
+/* =========================
+   ZAKŁADKI / UI
+   ========================= */
+function openTab(name) {
+  document.querySelectorAll(".tab").forEach(btn => btn.classList.remove("active"));
+  document.querySelectorAll(".tabContent").forEach(tab => tab.style.display = "none");
+  document.querySelector(`button[onclick="openTab('${name}')"]`).classList.add("active");
+  document.getElementById(name).style.display = "block";
+
+  if (name === "golebnik") renderGolebnik();
+  if (name === "turniej") renderTurniejSelect();
+  if (name === "sklep") renderShop();
+  if (name === "ekwipunek") updateInventoryUI();
+  if (name === "questy") renderQuests();
+  if (name === "zapisy") renderSaves();
+}
+
+/* =========================
+   HOME: jedzenie/picie/ulepszanie
+   ========================= */
+function najedz() {
+  const available = foodDefs.filter(f => (foodInv[f.id] || 0) > 0);
+  if (available.length === 0) { alert("Nie masz żadnej karmy w ekwipunku!"); return; }
+  let msg = "Wybierz karmę:\n";
+  available.forEach((f, idx) => { msg += `${idx+1}. ${f.name} (x${foodInv[f.id]})\n`; });
+  const choice = prompt(msg);
+  const idx = parseInt(choice) - 1;
+  if (isNaN(idx) || idx < 0 || idx >= available.length) return;
+  const food = available[idx];
+  foodInv[food.id]--;
+  jedzenie += food.food;
+  if (food.hp !== 0 || food.xp !== 0) {
+    golebie.forEach(g => {
+      g.health = Math.min(100, g.health + food.hp);
+      g.xp += food.xp;
+      if (g.xp >= 100) { g.xp = 0; g.level++; log("Gołąb " + g.name + " awansował na poziom " + g.level + " dzięki karmie!"); }
+    });
+  }
+  updateUI();
+  renderGolebnik();
+  checkQuestProgress("eat", 1);
+}
+
+function napij() {
+  if (kasa < 5) return alert("Za mało pieniędzy (5$) na wodę!");
+  kasa -= 5;
+  woda += 5;
+  updateUI();
+}
+
+function ulepszGolebnik() {
+  const koszt = 200 * loftLevel;
+  if (kasa < koszt) return alert("Za mało pieniędzy! Ulepszenie kosztuje " + koszt + "$");
+  kasa -= koszt;
+  loftLevel++;
+  loftCapacity += 5;
+  updateUI();
+  alert("Gołębnik ulepszony! Nowy poziom: " + loftLevel + ", pojemność: " + loftCapacity);
+}
+
+/* =========================
+   PODLOT – zarobek, choroby, xp
+   ========================= */
+function podlot() {
+  if (golebie.length === 0) { alert("Nie masz żadnych gołębi!"); return; }
+
+  jedzenie--;
+  woda--;
+
+  if (jedzenie <= 0 || woda <= 0) { alert("💀 Twoje gołębie umarły z braku jedzenia lub wody!"); location.reload(); return; }
+
+  let zarobek = 0;
+  golebie.forEach(g => {
+    if (!g.sick && g.health > 0) {
+      zarobek += 5 + g.rarity.bonus + g.level;
+      g.xp += 10;
+      if (g.xp >= 100) { g.xp = 0; g.level++; log("Gołąb " + g.name + " awansował na poziom " + g.level); }
+    }
+  });
+
+  kasa += zarobek;
+  log("Zarobiono " + zarobek + "$ za podlot.");
+  checkQuestProgress("podlot", 1);
+  checkQuestProgress("earn", zarobek);
+
+  // choroby
+  golebie.forEach(g => {
+    if (!g.sick && g.health > 0) {
+      diseases.forEach(d => {
+        if (!g.sick && Math.random() < d.chance) {
+          g.sick = true;
+          g.disease = d.id;
+          g.health = Math.max(10, g.health - (d.severity === "light" ? 10 : d.severity === "medium" ? 30 : 50));
+          log("Gołąb " + g.name + " zachorował: " + d.name);
+        }
+      });
+    }
+  });
+
+  updateUI();
+  renderGolebnik();
+}
+
+/* =========================
+   LOG
+   ========================= */
+function log(msg) {
+  const div = document.createElement("div");
+  div.className = "log-entry";
+  div.textContent = msg;
+  document.getElementById("log").appendChild(div);
+  document.getElementById("log").scrollTop = 999999;
+}
+
+/* =========================
+   SKLEP
+   ========================= */
+let shopCategory = "pigeons";
+let shopPigeons = [];
+let shopFood = [];
+let shopMeds = [];
+
+function setShopCategory(cat) {
+  shopCategory = cat;
+  renderShop();
+}
+
+function restockShop() {
+  shopPigeons = [];
+  for (let i = 0; i < 4; i++) {
+    let r = rarities[Math.floor(Math.random() * rarities.length)];
+    shopPigeons.push({
+      name: "Gołąb " + r.name,
+      rarity: r,
+      price: 50 + r.bonus * 100,
+      health: 100,
+      sick: false,
+      disease: null,
+      level: 1,
+      xp: 0
+    });
+  }
+  shopFood = [];
+  foodDefs.forEach(f => shopFood.push({...f}));
+  shopMeds = [];
+  medsDefs.forEach(m => shopMeds.push({...m}));
+  renderShop();
+}
+
+function renderShop() {
+  const box = document.getElementById("shopList");
+  box.innerHTML = "";
+  if (shopCategory === "pigeons") {
+    shopPigeons.forEach((g, i) => {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<strong>${g.name}</strong><br><span class="rarity ${g.rarity.class}">${g.rarity.name}</span><br>Cena: ${g.price}$`;
+      card.onclick = () => buyPigeon(i);
+      box.appendChild(card);
+    });
+  } else if (shopCategory === "food") {
+    shopFood.forEach((f, i) => {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<strong>${f.name}</strong><br>+${f.food} jedzenia${f.hp? ", +" + f.hp + " HP": ""}${f.xp? ", +" + f.xp + " XP": ""}<br>Cena: ${f.price}$`;
+      card.onclick = () => buyFood(i);
+      box.appendChild(card);
+    });
+  } else if (shopCategory === "meds") {
+    shopMeds.forEach((m, i) => {
+      const card = document.createElement("div"); card.className = "card";
+      const curesNames = m.cures.map(id => diseases.find(d => d.id === id)?.name || id).join(", ");
+      card.innerHTML = `<strong>${m.name}</strong><br>Leczy: ${curesNames}<br>Cena: ${m.price}$`;
+      card.onclick = () => buyMed(i);
+      box.appendChild(card);
+    });
+  }
+}
+
+function buyPigeon(i) {
+  const g = shopPigeons[i];
+  if (kasa < g.price) return alert("Za mało pieniędzy!");
+  if (golebie.length >= loftCapacity) return alert("Gołębnik jest pełny!");
+  kasa -= g.price;
+  golebie.push(g);
+  updateUI(); renderGolebnik();
+}
+
+function buyFood(i) {
+  const f = shopFood[i];
+  if (kasa < f.price) return alert("Za mało pieniędzy!");
+  kasa -= f.price;
+  foodInv[f.id] = (foodInv[f.id] || 0) + 1;
+  updateUI(); updateInventoryUI();
+}
+
+function buyMed(i) {
+  const m = shopMeds[i];
+  if (kasa < m.price) return alert("Za mało pieniędzy!");
+  kasa -= m.price;
+  medsInv[m.id] = (medsInv[m.id] || 0) + 1;
+  // jeśli to pierwsza sztuka, ustaw usesRemaining
+  if (!medsUsesRemaining[m.id]) medsUsesRemaining[m.id] = medsDefs.find(x => x.id === m.id).uses;
+  updateUI(); updateInventoryUI();
+}
+
+/* =========================
+   GOŁĘBNIK – imiona, trening, leczenie, sprzedaż
+   ========================= */
+function renderGolebnik() {
+  const box = document.getElementById("golebnikList"); box.innerHTML = "";
+  golebie.forEach((g, i) => {
+    const diseaseName = g.disease ? diseases.find(d => d.id === g.disease)?.name : "Brak";
+    const sellPrice = Math.max(20, 30 + g.level * 15 + g.rarity.bonus * 40 - (g.sick ? 30 : 0));
+    const card = document.createElement("div"); card.className = "card";
+    card.innerHTML = `
+      <strong>${g.name}</strong><br>
+      <span class="rarity ${g.rarity.class}">${g.rarity.name}</span><br>
+      Poziom: ${g.level} (XP: ${g.xp}/100)<br>
+      Zdrowie: ${g.health}%<br>
+      Stan: ${g.sick ? "Chory (" + diseaseName + ")" : "Zdrowy"}<br>
+      <button class="small" onclick="renamePigeon(${i})">Zmień imię</button>
+      <button class="small" onclick="trainPigeon(${i})">Trenuj</button>
+      <button class="small" onclick="healPigeonPrompt(${i})">Wylecz</button>
+      <button class="small" onclick="sellPigeon(${i}, ${sellPrice})">Sprzedaj (${sellPrice}$)</button>
+    `;
+    box.appendChild(card);
+  });
+}
+
+function renamePigeon(i) {
+  const nowe = prompt("Podaj nowe imię dla gołębia:", golebie[i].name);
+  if (!nowe) return; golebie[i].name = nowe; renderGolebnik();
+}
+
+function trainPigeon(i) {
+  const g = golebie[i];
+  if (jedzenie <= 0) return alert("Brak jedzenia do treningu!");
+  jedzenie--; g.xp += 20;
+  if (g.xp >= 100) { g.xp = 0; g.level++; log("Gołąb " + g.name + " awansował na poziom " + g.level + " dzięki treningowi!"); }
+  updateUI(); renderGolebnik();
+  checkQuestProgress("train", 1);
+}
+
+/* leczenie z wielokrotnym użyciem leków */
+function healPigeonPrompt(i) {
+  const g = golebie[i];
+  if (!g.sick || !g.disease) { alert("Ten gołąb jest zdrowy."); return; }
+  const d = diseases.find(d => d.id === g.disease);
+  const possibleMeds = medsDefs.filter(m => m.cures.includes(g.disease) && (medsInv[m.id] || 0) > 0);
+  if (possibleMeds.length === 0) { alert("Nie masz odpowiedniego leku na: " + d.name); return; }
+  let msg = "Wybierz lek dla " + g.name + " (" + d.name + "):\n";
+  possibleMeds.forEach((m, idx) => { msg += `${idx+1}. ${m.name} (sztuk: ${medsInv[m.id]}, użycia/szt: ${m.uses})\n`; });
+  const choice = prompt(msg);
+  const idx = parseInt(choice) - 1;
+  if (isNaN(idx) || idx < 0 || idx >= possibleMeds.length) return;
+  const medDef = possibleMeds[idx];
+  // użyj leku: zmniejsz usesRemaining, jeśli 0 -> zmniejsz sztuki i zresetuj usesRemaining
+  medsUsesRemaining[medDef.id] = medsUsesRemaining[medDef.id] || medDef.uses;
+  medsUsesRemaining[medDef.id]--;
+  if (medsUsesRemaining[medDef.id] <= 0) {
+    medsInv[medDef.id] = Math.max(0, (medsInv[medDef.id] || 0) - 1);
+    // jeśli nadal mamy szt
